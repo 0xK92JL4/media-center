@@ -5,12 +5,11 @@
 /*│  By: 0xK92JL4                                               ▒▒▒▒          │*/
 /*│                                                           ▒▒▒▒▒▒▒▒        │*/
 /*│  Created: 2026/10/26 11:45:25 by 0xK92JL4                 ▒▒▒▒▒▒▒▒        │*/
-/*│  Updated: 2026/11/04 23:15:46 by 0xK92JL4                 ▒▒    ▒▒        │*/
+/*│  Updated: 2026/11/10 15:13:31 by 0xK92JL4                 ▒▒    ▒▒        │*/
 /*│                                                                           │*/
 /*└───────────────────────────────────────────────────────────────────────────┘*/
 
 #include "App.h"
-#include "Theme.h"
 
 #include "Scene/HomeMenuScene.h"
 #include "Scene/ExtraMenuScene.h"
@@ -18,6 +17,7 @@
 #include <csignal>
 #include <cstdio>
 #include <cstring>
+#include <fstream>
 #include <spawn.h>
 #include <sys/wait.h>
 #include <unistd.h>
@@ -40,6 +40,23 @@ namespace
             std::fprintf(stderr, "spawn %s: %s\n", argv[0], std::strerror(rc));
         }
     }
+
+    std::string readTheme()
+    {
+        std::ifstream f("build/themes/current");
+        std::string s;
+        f >> s;
+        return s;
+    }
+
+    unsigned readBg(const std::string& theme)
+    {
+        std::ifstream f("build/themes/" + theme + "/bg");
+        std::string s;
+        if (!(f >> s) || s.size() < 2)
+            throw std::runtime_error("cannot read bg of theme " + theme);
+        return std::strtoul(s.c_str() + 1, nullptr, 16);
+    }
 }
 
 App::SdlContext::SdlContext()
@@ -58,6 +75,11 @@ App::SdlContext::~SdlContext()
 App::App(int menu)
 {
     _status = std::make_unique<SysfsStatusSource>();
+
+    _theme = _seen = readTheme();
+    if (_theme.empty())
+        throw std::runtime_error("no theme selected (build/themes/current)");
+    Scene::setTheme(_theme);
 
     initWindow();
     initRenderer();
@@ -91,6 +113,8 @@ void App::initRenderer()
 
 void App::loadScene(int menu)
 {
+    const unsigned bg = readBg(_theme);
+
     std::unique_ptr<Scene> next;
 
     if (menu == 1)
@@ -101,6 +125,7 @@ void App::loadScene(int menu)
     _scene = std::move(next);
     _menu  = menu;
     _k     = OutputScale(_renderer.get());
+    _bg    = bg;
 }
 
 void App::onResize()
@@ -166,6 +191,33 @@ void App::perform(Action a)
     }
 }
 
+void App::pollTheme()
+{
+    const Uint32 now = SDL_GetTicks();
+    if (now - _lastPoll < 500)
+        return;
+    _lastPoll = now;
+
+    const std::string t = readTheme();
+    if (t.empty() || t == _seen)
+        return;
+    _seen = t;
+
+    const std::string old = _theme;
+    try
+    {
+        _theme = t;
+        Scene::setTheme(t);
+        loadScene(_menu);
+    }
+    catch (const std::exception& e)
+    {
+        std::fprintf(stderr, "theme %s: %s\n", t.c_str(), e.what());
+        _theme = old;
+        Scene::setTheme(old);
+    }
+}
+
 void App::events()
 {
     SDL_Event e;
@@ -203,13 +255,14 @@ void App::events()
 void App::update()
 {
     while (waitpid(-1, nullptr, WNOHANG) > 0) {}
+    pollTheme();
     _scene->setStatus(_status->poll());
     _scene->update();
 }
 
 void App::draw()
 {
-    setColor(BG_COLOR);
+    setColor(_bg);
     SDL_RenderClear(_renderer.get());
     _scene->draw(_renderer.get());
     SDL_RenderPresent(_renderer.get());

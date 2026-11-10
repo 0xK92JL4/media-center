@@ -20,7 +20,6 @@ THEME_DIR := build/themes
 ASSET_DIR := templates
 
 TARGET  := $(BIN_DIR)/media-center
-THEME_H := $(THEME_DIR)/Theme.h
 
 SRCS := $(shell find $(SRC_DIR) -name '*.cpp')
 OBJS := $(patsubst $(SRC_DIR)/%.cpp,$(OBJ_DIR)/%.o,$(SRCS))
@@ -43,10 +42,8 @@ $(OBJ_DIR)/%.o: $(SRC_DIR)/%.cpp
 	@mkdir -p $(dir $@)
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -c $< -o $@
 
-$(THEME_H): theme.yml $(shell find $(ASSET_DIR) -name '*.svg')
+themes:
 	./theme-builder.rb
-
-$(OBJS): | $(THEME_H)
 
 run: $(TARGET)
 	./$(TARGET)
@@ -56,4 +53,4 @@ clean:
 
 -include $(DEPS)
 
-.PHONY: all run clean
+.PHONY: all themes run clean

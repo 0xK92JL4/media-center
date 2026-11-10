@@ -18,8 +18,6 @@ class ThemeBuilder
 
   HEX_COLOR = /\A#[0-9a-fA-F]{6}\z/
 
-  HEADER_NAME = "Theme.h"
-
   class Error < StandardError; end
 
   def initialize(config_path:, assets_dir:, output_dir:)
@@ -42,15 +40,17 @@ class ThemeBuilder
       outputs.merge!(render_theme(name, defaults.merge(overrides)))
     end
 
-    current = config["current"] || themes.keys.first
-    outputs[@output_dir.join(HEADER_NAME)] =
-      outputs.fetch(@output_dir.join(current, HEADER_NAME))
+    selected = config["default_theme"] || themes.keys.first
 
     FileUtils.rm_rf(@output_dir)
+
     outputs.each do |path, content|
       FileUtils.mkdir_p(path.dirname)
       path.write(content)
     end
+
+    FileUtils.mkdir_p(@output_dir)
+    @output_dir.join("current").write("#{selected}\n")
 
     themes.each_key { |name| puts "Built theme: #{name}" }
     warn_unused_keys(defaults, themes)
@@ -94,9 +94,9 @@ class ThemeBuilder
       validate_colors!(overrides, "themes.#{name}")
     end
 
-    current = config["current"]
-    if current && !themes.key?(current)
-      raise Error, "'current' references undefined theme: #{current}"
+    default_theme = config["default_theme"]
+    if default_theme && !themes.key?(default_theme)
+      raise Error, "'default_theme' references undefined theme: #{default_theme}"
     end
   end
 
@@ -148,7 +148,8 @@ class ThemeBuilder
       [theme_dir.join(source.relative_path_from(@assets_dir)), content]
     end
 
-    files[theme_dir.join(HEADER_NAME)] = render_header(name, colors)
+    files[theme_dir.join("bg")] = "#{colors.fetch('bg')}\n"
+
     files
   end
 
@@ -208,23 +209,6 @@ class ThemeBuilder
   def svg_files
     @svg_files ||= @assets_dir.glob("**/*.svg").sort
   end
-
-  def render_header(name, colors)
-    lines = EXTERNAL_KEYS.map do |key|
-      color = colors[key] or
-        raise Error, "theme '#{name}': no color configured for external key '#{key}'"
-      "constexpr unsigned #{key.upcase}_COLOR = 0x#{color.delete_prefix('#').downcase};"
-    end
-
-    [
-      "#pragma once",
-      "",
-      "// generated, theme: #{name}",
-      "constexpr const char* THEME_NAME = \"#{name}\";",
-      *lines,
-      ""
-    ].join("\n")
-  end
 end
 
 #┌─────────────────────────────────────────────────────────────────────────────┐#
@@ -245,3 +229,4 @@ if $PROGRAM_NAME == __FILE__
     exit 1
   end
 end
+

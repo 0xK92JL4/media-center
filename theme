@@ -1,0 +1,4 @@
+#!/bin/sh
+dir="$(dirname "$(readlink -f "$0")")/build/themes"
+[ -d "$dir/$1" ] || { echo "no such theme: $1" >&2; exit 1; }
+printf '%s\n' "$1" > "$dir/current.tmp" && mv "$dir/current.tmp" "$dir/current"

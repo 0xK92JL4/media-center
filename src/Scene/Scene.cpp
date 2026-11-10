@@ -5,13 +5,12 @@
 /*│  By: 0xK92JL4                                               ▒▒▒▒          │*/
 /*│                                                           ▒▒▒▒▒▒▒▒        │*/
 /*│  Created: 2026/10/27 20:36:38 by 0xK92JL4                 ▒▒▒▒▒▒▒▒        │*/
-/*│  Updated: 2026/11/03 11:28:48 by 0xK92JL4                 ▒▒    ▒▒        │*/
+/*│  Updated: 2026/11/10 15:10:03 by 0xK92JL4                 ▒▒    ▒▒        │*/
 /*│                                                                           │*/
 /*└───────────────────────────────────────────────────────────────────────────┘*/
 
 #include "Scene/Scene.h"
 #include "Svg/Svg.h"
-#include "Theme.h"
 
 #include <algorithm>
 #include <cmath>
@@ -19,10 +18,11 @@
 
 namespace
 {
+    std::string g_theme;
+
     std::string asset(const std::string& rel)
     {
-        return std::string("build/themes/")
-             + THEME_NAME + "/" + rel;
+        return "build/themes/" + g_theme + "/" + rel;
     }
 }
 
@@ -141,6 +141,11 @@ void Scene::draw(SDL_Renderer* r) const
     {
         _clock->draw(r);
     }
+}
+
+void Scene::setTheme(const std::string& name)
+{
+    g_theme = name;
 }
 
 void Scene::update()

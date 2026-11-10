@@ -5,7 +5,7 @@
 /*│  By: 0xK92JL4                                               ▒▒▒▒          │*/
 /*│                                                           ▒▒▒▒▒▒▒▒        │*/
 /*│  Created: 2026/10/27 20:36:29 by 0xK92JL4                 ▒▒▒▒▒▒▒▒        │*/
-/*│  Updated: 2026/11/03 11:33:49 by 0xK92JL4                 ▒▒    ▒▒        │*/
+/*│  Updated: 2026/11/10 14:58:09 by 0xK92JL4                 ▒▒    ▒▒        │*/
 /*│                                                                           │*/
 /*└───────────────────────────────────────────────────────────────────────────┘*/
 
@@ -77,4 +77,5 @@ class Scene
         void setStatus(const Status& status);
         void update();
         void draw(SDL_Renderer* renderer) const;
+        static void setTheme(const std::string& name);
 };
