@@ -217,7 +217,7 @@ end
 
 if $PROGRAM_NAME == __FILE__
   begin
-    root = Pathname.new(__dir__)
+    root = Pathname.new(__dir__).parent
 
     ThemeBuilder.new(
       config_path: root.join("theme.yml"),

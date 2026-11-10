@@ -43,7 +43,7 @@ $(OBJ_DIR)/%.o: $(SRC_DIR)/%.cpp
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -c $< -o $@
 
 themes:
-	./theme-builder.rb
+	./tools/theme-builder.rb
 
 run: $(TARGET)
 	./$(TARGET)
