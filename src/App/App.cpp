@@ -5,7 +5,7 @@
 /*│  By: 0xK92JL4                                               ▒▒▒▒          │*/
 /*│                                                           ▒▒▒▒▒▒▒▒        │*/
 /*│  Created: 2026/10/26 11:45:25 by 0xK92JL4                 ▒▒▒▒▒▒▒▒        │*/
-/*│  Updated: 2026/11/10 15:13:31 by 0xK92JL4                 ▒▒    ▒▒        │*/
+/*│  Updated: 2026/11/12 10:01:24 by 0xK92JL4                 ▒▒    ▒▒        │*/
 /*│                                                                           │*/
 /*└───────────────────────────────────────────────────────────────────────────┘*/
 
@@ -21,11 +21,15 @@
 #include <spawn.h>
 #include <sys/wait.h>
 #include <unistd.h>
+#include <csignal>
 
 extern char** environ;
 
 namespace
 {
+    volatile std::sig_atomic_t g_reload = 0;
+    void onUsr1(int) { g_reload = 1; }
+
     constexpr int WINDOW_W = 1920;
     constexpr int WINDOW_H = 1080;
     constexpr int TEX_W    = 1920;
@@ -76,7 +80,7 @@ App::App(int menu)
 {
     _status = std::make_unique<SysfsStatusSource>();
 
-    _theme = _seen = readTheme();
+    _theme = readTheme();
     if (_theme.empty())
         throw std::runtime_error("no theme selected (build/themes/current)");
     Scene::setTheme(_theme);
@@ -88,6 +92,10 @@ App::App(int menu)
 
 void App::initWindow()
 {
+    struct sigaction sa{};
+    sa.sa_handler = onUsr1;
+    sigaction(SIGUSR1, &sa, nullptr);
+
     _window.reset(SDL_CreateWindow("menu", SDL_WINDOWPOS_CENTERED,
                                    SDL_WINDOWPOS_CENTERED, WINDOW_W, WINDOW_H,
                                    SDL_WINDOW_FULLSCREEN_DESKTOP |
@@ -193,15 +201,13 @@ void App::perform(Action a)
 
 void App::pollTheme()
 {
-    const Uint32 now = SDL_GetTicks();
-    if (now - _lastPoll < 500)
+    if (!g_reload)
         return;
-    _lastPoll = now;
+    g_reload = 0;
 
     const std::string t = readTheme();
-    if (t.empty() || t == _seen)
+    if (t.empty() || t == _theme)
         return;
-    _seen = t;
 
     const std::string old = _theme;
     try

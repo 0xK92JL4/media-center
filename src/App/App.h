@@ -5,7 +5,7 @@
 /*│  By: 0xK92JL4                                               ▒▒▒▒          │*/
 /*│                                                           ▒▒▒▒▒▒▒▒        │*/
 /*│  Created: 2026/10/26 11:45:40 by 0xK92JL4                 ▒▒▒▒▒▒▒▒        │*/
-/*│  Updated: 2026/11/10 15:18:54 by 0xK92JL4                 ▒▒    ▒▒        │*/
+/*│  Updated: 2026/11/12 09:59:52 by 0xK92JL4                 ▒▒    ▒▒        │*/
 /*│                                                                           │*/
 /*└───────────────────────────────────────────────────────────────────────────┘*/
 
@@ -49,8 +49,6 @@ class App
         float _k = 1.0f;
 
         std::string _theme;
-        std::string _seen;
-        Uint32      _lastPoll = 0;
         unsigned    _bg = 0;
 
         void pollTheme();
