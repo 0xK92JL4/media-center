@@ -19,7 +19,10 @@ OBJ_DIR   := .obj
 THEME_DIR := build/themes
 ASSET_DIR := templates
 
-TARGET  := $(BIN_DIR)/media-center
+TARGET := $(BIN_DIR)/media-center
+
+PREFIX ?= /usr/local
+BINDIR ?= $(PREFIX)/bin
 
 SRCS := $(shell find $(SRC_DIR) -name '*.cpp')
 OBJS := $(patsubst $(SRC_DIR)/%.cpp,$(OBJ_DIR)/%.o,$(SRCS))
@@ -33,6 +36,8 @@ CXXFLAGS += -std=c++17 -Wall -Wextra -Wpedantic -MMD -MP -O3
 LDLIBS   += $(shell $(PKG_CONFIG) --libs $(PKGS))
 
 all: $(TARGET)
+
+$(OBJS): | themes
 
 $(TARGET): $(OBJS)
 	@mkdir -p $(dir $@)
@@ -48,9 +53,12 @@ themes:
 run: $(TARGET)
 	./$(TARGET)
 
+install: all
+	install -Dm755 $(TARGET) $(DESTDIR)$(BINDIR)/media-center
+
 clean:
 	rm -rf $(OBJ_DIR) build
 
 -include $(DEPS)
 
-.PHONY: all themes run clean
+.PHONY: all themes run clean install
