@@ -217,16 +217,21 @@ end
 
 if $PROGRAM_NAME == __FILE__
   begin
-    root = Pathname.new(__dir__).parent
+    config_home = Pathname.new(
+      ENV.fetch("XDG_CONFIG_HOME", File.join(Dir.home, ".config"))
+    )
+
+    data_home = Pathname.new(
+      ENV.fetch("XDG_DATA_HOME", File.join(Dir.home, ".local", "share"))
+    )
 
     ThemeBuilder.new(
-      config_path: root.join("theme.yml"),
-      assets_dir: root.join("templates"),
-      output_dir: root.join("build", "themes")
+      config_path: config_home.join("media-center", "theme.yml"),
+      assets_dir: data_home.join("media-center", "templates"),
+      output_dir: data_home.join("media-center", "themes")
     ).build!
   rescue ThemeBuilder::Error => e
     warn "Theme build failed: #{e.message}"
     exit 1
   end
 end
-
