@@ -16,5 +16,5 @@
 class HomeMenuScene : public Scene
 {
     public:
-        explicit HomeMenuScene(SDL_Renderer* renderer);
+        HomeMenuScene(SDL_Renderer* renderer, const Theme& theme);
 };

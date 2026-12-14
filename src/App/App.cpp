@@ -5,7 +5,7 @@
 /*│  By: 0xK92JL4                                               ▒▒▒▒          │*/
 /*│                                                           ▒▒▒▒▒▒▒▒        │*/
 /*│  Created: 2026/10/26 11:45:25 by 0xK92JL4                 ▒▒▒▒▒▒▒▒        │*/
-/*│  Updated: 2026/11/12 10:01:24 by 0xK92JL4                 ▒▒    ▒▒        │*/
+/*│  Updated: 2026/12/14 12:00:06 by 0xK92JL4                 ▒▒    ▒▒        │*/
 /*│                                                                           │*/
 /*└───────────────────────────────────────────────────────────────────────────┘*/
 
@@ -14,26 +14,25 @@
 #include "Scene/HomeMenuScene.h"
 #include "Scene/ExtraMenuScene.h"
 
-#include <csignal>
+#include <cmath>
 #include <cstdio>
 #include <cstring>
-#include <fstream>
+#include <filesystem>
 #include <spawn.h>
+#include <system_error>
+#include <utility>
 #include <sys/wait.h>
 #include <unistd.h>
-#include <csignal>
 
 extern char** environ;
 
 namespace
 {
-    volatile std::sig_atomic_t g_reload = 0;
-    void onUsr1(int) { g_reload = 1; }
-
     constexpr int WINDOW_W = 1920;
     constexpr int WINDOW_H = 1080;
     constexpr int TEX_W    = 1920;
     constexpr int TEX_H    = 1080;
+    constexpr Uint32 THEME_POLL_INTERVAL_MS = 100;
 
     void spawn(char* const argv[])
     {
@@ -43,23 +42,6 @@ namespace
         {
             std::fprintf(stderr, "spawn %s: %s\n", argv[0], std::strerror(rc));
         }
-    }
-
-    std::string readTheme()
-    {
-        std::ifstream f("build/themes/current");
-        std::string s;
-        f >> s;
-        return s;
-    }
-
-    unsigned readBg(const std::string& theme)
-    {
-        std::ifstream f("build/themes/" + theme + "/bg");
-        std::string s;
-        if (!(f >> s) || s.size() < 2)
-            throw std::runtime_error("cannot read bg of theme " + theme);
-        return std::strtoul(s.c_str() + 1, nullptr, 16);
     }
 }
 
@@ -77,25 +59,20 @@ App::SdlContext::~SdlContext()
 }
 
 App::App(int menu)
+    : _themePath(Theme::configPath())
 {
     _status = std::make_unique<SysfsStatusSource>();
-
-    _theme = readTheme();
-    if (_theme.empty())
-        throw std::runtime_error("no theme selected (build/themes/current)");
-    Scene::setTheme(_theme);
+    _theme = std::make_unique<Theme>(_themePath);
+    _themeMtime = std::filesystem::last_write_time(_themePath);
 
     initWindow();
     initRenderer();
     loadScene(menu);
+    _lastThemePoll = SDL_GetTicks();
 }
 
 void App::initWindow()
 {
-    struct sigaction sa{};
-    sa.sa_handler = onUsr1;
-    sigaction(SIGUSR1, &sa, nullptr);
-
     _window.reset(SDL_CreateWindow("menu", SDL_WINDOWPOS_CENTERED,
                                    SDL_WINDOWPOS_CENTERED, WINDOW_W, WINDOW_H,
                                    SDL_WINDOW_FULLSCREEN_DESKTOP |
@@ -119,21 +96,21 @@ void App::initRenderer()
     SDL_RenderSetLogicalSize(_renderer.get(), TEX_W, TEX_H);
 }
 
+std::unique_ptr<Scene> App::makeScene(int menu, const Theme& theme) const
+{
+    if (menu == 1)
+        return std::make_unique<HomeMenuScene>(_renderer.get(), theme);
+    return std::make_unique<ExtraMenuScene>(_renderer.get(), theme);
+}
+
 void App::loadScene(int menu)
 {
-    const unsigned bg = readBg(_theme);
-
-    std::unique_ptr<Scene> next;
-
-    if (menu == 1)
-        next = std::make_unique<HomeMenuScene>(_renderer.get());
-    else
-        next = std::make_unique<ExtraMenuScene>(_renderer.get());
+    std::unique_ptr<Scene> next = makeScene(menu, *_theme);
 
     _scene = std::move(next);
     _menu  = menu;
     _k     = OutputScale(_renderer.get());
-    _bg    = bg;
+    _bg    = _theme->background();
 }
 
 void App::onResize()
@@ -201,26 +178,33 @@ void App::perform(Action a)
 
 void App::pollTheme()
 {
-    if (!g_reload)
+    const Uint32 now = SDL_GetTicks();
+    if (now - _lastThemePoll < THEME_POLL_INTERVAL_MS)
         return;
-    g_reload = 0;
+    _lastThemePoll = now;
 
-    const std::string t = readTheme();
-    if (t.empty() || t == _theme)
+    std::error_code ec;
+    const auto modified = std::filesystem::last_write_time(_themePath, ec);
+    if (ec || modified == _themeMtime)
         return;
 
-    const std::string old = _theme;
     try
     {
-        _theme = t;
-        Scene::setTheme(t);
-        loadScene(_menu);
+        auto nextTheme = std::make_unique<Theme>(_themePath);
+        auto nextScene = makeScene(_menu, *nextTheme);
+
+        _theme.swap(nextTheme);
+        _scene.swap(nextScene);
+        _bg = _theme->background();
+        _k = OutputScale(_renderer.get());
+        _themeMtime = modified;
+
+        std::fprintf(stderr, "Loaded theme: %s\n", _theme->name().c_str());
     }
     catch (const std::exception& e)
     {
-        std::fprintf(stderr, "theme %s: %s\n", t.c_str(), e.what());
-        _theme = old;
-        Scene::setTheme(old);
+        _themeMtime = modified;
+        std::fprintf(stderr, "theme reload rejected: %s\n", e.what());
     }
 }
 

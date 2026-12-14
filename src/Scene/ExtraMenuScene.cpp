@@ -11,7 +11,8 @@
 
 #include "ExtraMenuScene.h"
 
-ExtraMenuScene::ExtraMenuScene(SDL_Renderer* r)
+ExtraMenuScene::ExtraMenuScene(SDL_Renderer* r, const Theme& theme)
+    : Scene(theme)
 {
     // Top bar
     add(r, "common/divider.svg",             { 48.0f,    80.0f,  1824.0f, 10.0f });

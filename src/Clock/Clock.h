@@ -32,7 +32,7 @@ class Clock
         std::time_t _last = 0;
 
     public:
-        Clock(SDL_Renderer* r, const std::string& file,
+        Clock(SDL_Renderer* r, const std::string& source,
                 float x, float y, float w, float h);
 
         void update();

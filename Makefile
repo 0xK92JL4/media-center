@@ -21,17 +21,14 @@ TARGET := $(BIN_DIR)/media-center
 
 PREFIX    ?= $(HOME)/.local
 BINDIR    ?= $(PREFIX)/bin
-DATADIR   ?= $(PREFIX)/share
-CONFIGDIR ?= $(HOME)/.config
-
-APP_DATADIR   := $(DATADIR)/media-center
+CONFIGDIR ?= $(if $(XDG_CONFIG_HOME),$(XDG_CONFIG_HOME),$(HOME)/.config)
 APP_CONFIGDIR := $(CONFIGDIR)/media-center
 
 SRCS := $(shell find $(SRC_DIR) -name '*.cpp')
 OBJS := $(patsubst $(SRC_DIR)/%.cpp,$(OBJ_DIR)/%.o,$(SRCS))
 DEPS := $(OBJS:.o=.d)
 
-PKGS := sdl2
+PKGS := sdl2 yaml-cpp
 
 CPPFLAGS += -isystem $(LIB_DIR) -Isrc
 CPPFLAGS += $(shell $(PKG_CONFIG) --cflags $(PKGS))
@@ -53,11 +50,10 @@ run: $(TARGET)
 
 install: all
 	install -Dm755 $(TARGET) $(BINDIR)/media-center
-	install -Dm755 tools/theme $(BINDIR)/media-center-theme
-	install -Dm755 tools/theme-builder.rb $(BINDIR)/media-center-theme-rebuild
-	install -d $(APP_DATADIR)/templates
-	cp -a templates/. $(APP_DATADIR)/templates/
-	install -Dm644 theme.yml $(APP_CONFIGDIR)/theme.yml
+	install -d $(APP_CONFIGDIR)
+	@if [ ! -e "$(APP_CONFIGDIR)/theme.yml" ]; then \
+		install -m644 theme.yml "$(APP_CONFIGDIR)/theme.yml"; \
+	fi
 
 clean:
 	rm -rf $(OBJ_DIR) build

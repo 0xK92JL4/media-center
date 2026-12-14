@@ -11,7 +11,8 @@
 
 #include "HomeMenuScene.h"
 
-HomeMenuScene::HomeMenuScene(SDL_Renderer* r)
+HomeMenuScene::HomeMenuScene(SDL_Renderer* r, const Theme& theme)
+    : Scene(theme)
 {
     // Top bar
     add(r, "common/divider.svg",             { 48.0f,    80.0f,  1824.0f, 10.0f });

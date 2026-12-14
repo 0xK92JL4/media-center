@@ -34,7 +34,7 @@
 #   Buttons: <action>_bg > surface
 #
 
-default_theme: crimson
+current_theme: crimson
 
 default:
   menu_icon: "#94455d"

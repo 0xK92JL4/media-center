@@ -26,7 +26,8 @@ class Svg
 		std::unique_ptr<NSVGimage, ImageDel> _image;
 
 	public:
-		explicit Svg(const std::string& path);
+		explicit Svg(const std::string& source,
+                      const std::string& label = "embedded SVG");
 
 		float width() const;
 		float height() const;

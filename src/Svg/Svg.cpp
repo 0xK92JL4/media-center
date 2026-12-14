@@ -26,16 +26,17 @@ namespace
     };
 }
 
-Svg::Svg(const std::string& path)
-    : _image(nsvgParseFromFile(path.c_str(), "px", 96.0f))
+Svg::Svg(const std::string& source, const std::string& label)
 {
+    std::string mutableSource = source;
+    _image.reset(nsvgParse(mutableSource.data(), "px", 96.0f));
     if (!_image)
     {
-        throw std::runtime_error("cannot parse " + path);
+        throw std::runtime_error("cannot parse " + label);
     }
     if (_image->width < 2.0f || _image->height < 2.0f)
     {
-        throw std::runtime_error("suspicious size in " + path +
+        throw std::runtime_error("suspicious size in " + label +
                                  " (width/height 100%? see note)");
     }
 }

@@ -15,11 +15,11 @@
 #include <algorithm>
 #include <cmath>
 
-Clock::Clock(SDL_Renderer* r, const std::string& file,
+Clock::Clock(SDL_Renderer* r, const std::string& source,
              float x, float y, float w, float h)
     : _k(OutputScale(r))
 {
-    Svg svg(file);
+    Svg svg(source, "common/clock.svg");
 
     _x = static_cast<int>(std::lround(x * _k));
     _y = static_cast<int>(std::lround(y * _k));

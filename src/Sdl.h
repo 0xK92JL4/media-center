@@ -12,6 +12,7 @@
 #pragma once
 
 #include <SDL2/SDL.h>
+#include <algorithm>
 #include <memory>
 #include <stdexcept>
 #include <string>

@@ -14,6 +14,7 @@
 #include "Sdl.h"
 #include "Clock/Clock.h"
 #include "Status/Status.h"
+#include "Theme/Theme.h"
 
 #include <string>
 #include <vector>
@@ -42,6 +43,7 @@ class Scene
             Action   action;
         };
 
+        const Theme& _theme;
         std::vector<Button> _buttons;
         std::vector<Sprite> _sprites;
         std::unique_ptr<Clock> _clock;
@@ -69,6 +71,9 @@ class Scene
     private:
         Sprite load(SDL_Renderer* renderer, const std::string& file, const Box& box) const;
 
+    protected:
+        explicit Scene(const Theme& theme) : _theme(theme) {}
+
     public:
         virtual ~Scene() = default;
 
@@ -77,5 +82,4 @@ class Scene
         void setStatus(const Status& status);
         void update();
         void draw(SDL_Renderer* renderer) const;
-        static void setTheme(const std::string& name);
 };

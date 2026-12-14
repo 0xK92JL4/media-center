@@ -16,5 +16,5 @@
 class ExtraMenuScene : public Scene
 {
     public:
-        explicit ExtraMenuScene(SDL_Renderer* renderer);
+        ExtraMenuScene(SDL_Renderer* renderer, const Theme& theme);
 };

@@ -16,20 +16,11 @@
 #include <cmath>
 #include <stdexcept>
 
-namespace
-{
-    std::string g_theme;
-
-    std::string asset(const std::string& rel)
-    {
-        return "build/themes/" + g_theme + "/" + rel;
-    }
-}
-
 Scene::Sprite Scene::load(SDL_Renderer* r, const std::string& file,
                           const Box& b) const
 {
-    Svg svg(asset(file));
+    const std::string source = _theme.svg(file);
+    Svg svg(source, file);
 
     const float k     = OutputScale(r);
     const float scale = std::min(b.w / svg.width(), b.h / svg.height());
@@ -92,8 +83,8 @@ void Scene::hover(int x, int y)
 
 void Scene::addClock(SDL_Renderer* r, const Box& b)
 {
-    _clock = std::make_unique<Clock>(r, asset("common/clock.svg"),
-            b.x, b.y, b.w, b.h);
+    const std::string source = _theme.svg("common/clock.svg");
+    _clock = std::make_unique<Clock>(r, source, b.x, b.y, b.w, b.h);
 }
 
 void Scene::addStatus(SDL_Renderer* r, const Box& dot, const Box& bat)
@@ -141,11 +132,6 @@ void Scene::draw(SDL_Renderer* r) const
     {
         _clock->draw(r);
     }
-}
-
-void Scene::setTheme(const std::string& name)
-{
-    g_theme = name;
 }
 
 void Scene::update()
