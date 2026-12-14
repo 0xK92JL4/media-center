@@ -192,7 +192,6 @@ Theme::Theme(const fs::path& configPath)
 
     _background = parseRgb(requiredColor("bg"));
 
-    // Validate every embedded asset now, not only those in the active menu.
     for (const auto& asset : media_center::embedded::svgAssets)
         (void)svg(asset.path);
 }
@@ -248,6 +247,11 @@ std::string Theme::requiredColor(const std::string& key) const
 
     throw std::runtime_error("theme '" + _name +
                              "': no color configured for '" + key + "'");
+}
+
+bool Theme::operator==(const Theme& other) const
+{
+    return _name == other._name && _colors == other._colors;
 }
 
 std::string Theme::svg(std::string_view assetPath) const

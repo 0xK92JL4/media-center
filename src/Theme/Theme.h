@@ -24,4 +24,6 @@ class Theme
         const std::string& name() const noexcept;
         unsigned background() const noexcept;
         std::string svg(std::string_view assetPath) const;
+
+        bool operator==(const Theme& other) const;
 };

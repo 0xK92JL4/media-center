@@ -5,7 +5,7 @@
 /*│  By: 0xK92JL4                                               ▒▒▒▒          │*/
 /*│                                                           ▒▒▒▒▒▒▒▒        │*/
 /*│  Created: 2026/10/26 11:45:25 by 0xK92JL4                 ▒▒▒▒▒▒▒▒        │*/
-/*│  Updated: 2026/12/14 12:00:06 by 0xK92JL4                 ▒▒    ▒▒        │*/
+/*│  Updated: 2026/12/14 12:19:15 by 0xK92JL4                 ▒▒    ▒▒        │*/
 /*│                                                                           │*/
 /*└───────────────────────────────────────────────────────────────────────────┘*/
 
@@ -191,6 +191,13 @@ void App::pollTheme()
     try
     {
         auto nextTheme = std::make_unique<Theme>(_themePath);
+
+        if (*nextTheme == *_theme)
+        {
+            _themeMtime = modified;
+            return;
+        }
+
         auto nextScene = makeScene(_menu, *nextTheme);
 
         _theme.swap(nextTheme);
